@@ -1,0 +1,1098 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="1632" height="963" viewBox="8 -47 1632 963" overflow="hidden" role="img" aria-label="Smart home floor plan">
+  <style id="floorplan-styles">
+/* Ground Floor — 23 connected bulbs, labeled, with automatic soft-fade lighting */
+/* This stylesheet must be loaded INSIDE the SVG document. */
+
+svg.floorplan-swipe {
+  overflow: hidden;
+  touch-action: pan-y;
+  touch-action: pan-y pinch-zoom;
+}
+
+svg.floorplan-fit {
+  display: block;
+  max-height: var(--floorplan-available-height, 85vh);
+}
+svg.floorplan-apple-touch #living2_thermostat_popup,
+svg.floorplan-apple-touch #basement_living_thermostat_popup {
+  transform: none;
+  transition: none;
+}
+.floorplan-thermostat-overlay {
+  position: absolute;
+  z-index: 1;
+  transform-origin: top left;
+}
+
+[data-floor-layer]:not([data-floor-active]):not([data-floor-transition]) { display: none; }
+[data-floor-layer][data-floor-transition] {
+  animation: floor-swap-out 380ms cubic-bezier(.22,.68,.22,1) both;
+  will-change: transform, opacity;
+}
+[data-floor-layer][data-floor-transition="in"] { animation-name: floor-swap-in; }
+svg.floorplan-swapping [data-floor-layer] * { pointer-events: none !important; }
+@keyframes floor-swap-in {
+  from { transform: translateX(var(--floor-slide-start)); opacity: 0; }
+  to { transform: translateX(0); opacity: 1; }
+}
+@keyframes floor-swap-out {
+  from { transform: translateX(0); opacity: 1; }
+  to { transform: translateX(var(--floor-slide-end)); opacity: 0; }
+}
+.floor-switch { cursor: pointer; }
+.floor-switch rect {
+  fill: #26333e;
+  stroke: #b5c2ce;
+}
+.floor-switch text {
+  fill: #e7f0f5;
+  font: 600 13px Arial, sans-serif;
+  text-anchor: middle;
+}
+.floor-switch[aria-pressed="true"] rect { fill: #f5c253; }
+.floor-switch[aria-pressed="true"] text { fill: #222e3a; }
+.floor-switch:hover rect { stroke: #70c8ff; stroke-width: 2; }
+
+.garage-control { cursor: pointer; color: #b5c2ce; }
+.garage-control .garage-button-bg { fill: #26333e; stroke: #b5c2ce; }
+.garage-control:hover .garage-button-bg { stroke: #70c8ff; stroke-width: 2; }
+.garage-control .garage-label { fill: #ffffff; font: 600 13px Arial, sans-serif; }
+.garage-control .garage-state { display: none; fill: currentColor; font: 12px Arial, sans-serif; }
+.garage-control .garage-shutter {
+  transform-origin: 0px -1px;
+  transition: transform 200ms ease-out;
+}
+.garage-open, .garage-opening, .garage-closing { color: #f5c253; }
+.garage-open .garage-shutter { transform: scaleY(.24); }
+.garage-opening .garage-shutter, .garage-closing .garage-shutter { transform: scaleY(.6); }
+.garage-closed [data-garage-state="closed"],
+.garage-open [data-garage-state="open"],
+.garage-opening [data-garage-state="opening"],
+.garage-closing [data-garage-state="closing"],
+.garage-unavailable [data-garage-state="unavailable"] { display: inline; }
+.garage-unavailable { cursor: default; }
+.garage-unavailable .garage-button-bg { pointer-events: none; }
+@media (prefers-reduced-motion: reduce) {
+  .garage-control .garage-shutter { transition: none; }
+}
+
+/* All icons, including kitchen, living rooms, mudroom and new rooms */
+g[id$="_icon"] { cursor: pointer; }
+g[id$="_icon"] &gt; circle.lamp-bg {
+  fill: #56616d;
+  stroke: #ffffff;
+  transition: fill 180ms ease, stroke 180ms ease, filter 180ms ease;
+}
+/* OFF */
+g[id$="_icon"].light-off &gt; circle.lamp-bg {
+  fill: #56616d;
+  stroke: #ffffff;
+  filter: none;
+}
+/* ON */
+g[id$="_icon"].light-on &gt; circle.lamp-bg {
+  fill: #f5b924;
+  stroke: #fff7bd;
+  filter: drop-shadow(0px 0px 6px #ffce45);
+}
+/* Hover or keyboard focus */
+g[id$="_icon"]:hover &gt; circle.lamp-bg,
+g[id$="_icon"]:focus &gt; circle.lamp-bg {
+  stroke: #00d8ff;
+}
+
+/* Automatic lighting layers.
+   The dark image is the base. When a room's switch is ON,
+   the soft-masked bright image for that room becomes visible.
+*/
+g[id^="room_"][id$="_light"] {
+  opacity: 0;
+  pointer-events: none !important;
+  transition: opacity 350ms ease-in-out;
+}
+g[id^="room_"][id$="_light"].room-on { opacity: 1; }
+g[id^="room_"][id$="_light"].room-off { opacity: 0; }
+
+/* Dim rooms on floors with a bright background while their switches are off. */
+#floor1-room-lighting &gt; .room-on,
+#basement-room-lighting &gt; .room-on { opacity: 0; }
+#floor1-room-lighting &gt; .room-off,
+#basement-room-lighting &gt; .room-off { opacity: .40; }
+
+#floor1-room-lighting, #floor1-room-lighting * { pointer-events: none !important; }
+#floor1-room-lighting use { filter: url(#floor1-light-feather); }
+
+/* In-SVG light labels are pointer-events:none so bulb tapping is unaffected. */
+#bulb_name_labels { pointer-events:none; }
+
+
+/* One control icon per room. Bulb geometry and labels are removed. */
+svg {
+  --icon-off: #8192A3;
+  --icon-partial-on: #F4BD58;
+  --icon-all-on: #FFD978;
+  --icon-unavailable: #D77C72;
+}
+.zone-control { cursor:pointer; }
+.zone-control, #ground-garage-controls { --icon-status-color: var(--icon-unavailable); }
+.zone-control.icon-status-off,
+#ground-garage-controls.icon-status-off { --icon-status-color: var(--icon-off); }
+.zone-control.icon-status-partial-on,
+#ground-garage-controls.icon-status-partial-on { --icon-status-color: var(--icon-partial-on); }
+.zone-control.icon-status-all-on,
+#ground-garage-controls.icon-status-moving { --icon-status-color: var(--icon-all-on); }
+.zone-control .zone-control-bg { transition: stroke 240ms ease; }
+.zone-control .zone-control-glyph &gt; line,
+.zone-control .zone-control-glyph &gt; path,
+#ground-garage-controls .garage-glyph {
+  stroke: var(--icon-status-color);
+  transition: stroke 200ms ease;
+}
+.zone-control .zone-control-glyph circle:not(.zone-control-bg) {
+  fill: var(--icon-status-color);
+  transition: fill 200ms ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone-control .zone-control-glyph &gt; line,
+  .zone-control .zone-control-glyph &gt; path,
+  .zone-control .zone-control-glyph circle:not(.zone-control-bg),
+  #ground-garage-controls .garage-glyph { transition: none; }
+}
+.zone-control:hover .zone-control-bg { stroke:#70c8ff; stroke-width:3; }
+.zone-control-label { user-select:none; }
+
+/* Each panel grows from its zone icon center. */
+.zone-toolbar {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform-box: fill-box;
+  transform-origin: left center;
+  transform: translateX(-22px) scaleX(0);
+  transition: opacity 200ms ease-out, transform 200ms ease-out, visibility 200ms;
+}
+.zone-toolbar.is-open {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: all;
+  transform: translateX(0) scaleX(1);
+}
+.zone-toolbar:not(.is-open) [pointer-events="all"] {
+  pointer-events: none;
+}
+#floorplan-popup-backdrop,
+#basement-popup-backdrop {
+  transition: opacity 200ms ease-out;
+}
+svg:has(#ground-floor-layer .zone-toolbar.is-open) #floorplan-popup-backdrop,
+svg.show-basement:has(#basement-floor-layer .zone-toolbar.is-open) #basement-popup-backdrop {
+  opacity: .32;
+}
+/* The open room keeps its live lighting while the rest of the plan is dimmed. */
+#floorplan-popup-focus use,
+#basement-popup-focus use {
+  display: none;
+}
+svg:has(#kitchen_toolbar.is-open) .focus-kitchen,
+svg:has(#living1_toolbar.is-open) .focus-living1,
+svg:has(#living2_toolbar.is-open, #living2_thermostat_popup.is-open) .focus-living2,
+svg:has(#mudroom_toolbar.is-open) .focus-mudroom,
+svg:has(#office_toolbar.is-open) .focus-office,
+svg:has(#office_bath_toolbar.is-open) .focus-office_bath,
+svg:has(#pantry_toolbar.is-open) .focus-pantry,
+svg:has(#dining_toolbar.is-open) .focus-dining,
+svg:has(#guest_bath_toolbar.is-open) .focus-guest_bath,
+svg:has(#hallway1_toolbar.is-open) .focus-hallway1,
+svg:has(#hallway2_toolbar.is-open) .focus-hallway2,
+svg:has(#outdoor_entrance_toolbar.is-open) .focus-outdoor_entrance,
+svg:has(#basement_living_toolbar.is-open, #basement_living_thermostat_popup.is-open) .focus-basement-living,
+svg:has(#basement_theater_toolbar.is-open) .focus-basement-theater,
+svg:has(#basement_bathroom_toolbar.is-open) .focus-basement-bathroom,
+svg:has(#basement_stairs_toolbar.is-open) .focus-basement-stairs {
+  display: inline;
+}
+@media (prefers-reduced-motion: reduce) {
+  .zone-toolbar,
+  #floorplan-popup-backdrop,
+  #basement-popup-backdrop,
+  #basement-room-lighting &gt; g { transition: none; }
+}
+.zone-toolbar .toolbar-panel {
+  fill: #222e3a;
+  fill-opacity: .72;
+  stroke: #b5c2ce;
+  stroke-opacity: .55;
+  stroke-width: 1.4px;
+}
+#living2_thermostat_card &gt; *,
+#basement_living_thermostat_card &gt; *,
+.floorplan-thermostat-overlay &gt; * {
+  display: block;
+  height: 100%;
+  --ha-card-background: transparent !important;
+  --ha-card-border-width: 0 !important;
+  --ha-card-box-shadow: none !important;
+  --primary-text-color: #e7f0f5 !important;
+  --secondary-text-color: #c9d7e2 !important;
+}
+.thermostat-preview {
+  box-sizing: border-box;
+  padding: 16px;
+  color: var(--primary-text-color);
+  font: 16px Arial, sans-serif;
+}
+.thermostat-preview h3 { margin-top: 0; }
+.thermostat-preview label { display: block; }
+.thermostat-preview input {
+  width: 64px;
+  padding: 5px;
+  color: inherit;
+  font: inherit;
+  background: #536371;
+  border: 1px solid #aab9c5;
+  border-radius: 6px;
+}
+.zone-toolbar .toolbar-button-label {
+  fill:#e7f0f5;
+  font-family:Arial,sans-serif;
+  font-size: 12px;
+  font-weight:600;
+}
+.zone-toolbar .toolbar-bulb {fill:#536371;stroke:#aab9c5;stroke-width:1.4px;transition:fill 200ms ease,stroke 200ms ease;}
+.zone-toolbar .light-on .toolbar-bulb {fill:#c48d23;stroke:#ffe3a3;}
+.zone-toolbar g[id^="toolbar_"]:hover .toolbar-bulb {stroke:#ffffff;stroke-width:2.5px;}
+.zone-toolbar g[id^="toolbar_"] {cursor:pointer;}
+
+#front-door-swing, #front-door-swing * { pointer-events: none !important; }
+#front-door-swing[data-lock-state="unavailable"] { display: none; }
+#front-door-swing .front-door-leaf {
+  transform-origin: 0 0;
+  transition: transform 360ms ease-in-out;
+}
+#front-door-swing[data-lock-state="locked"] .front-door-leaf { transform: matrix(1.23,-.76,0,1,0,0); }
+#front-door-swing .front-door-dimming { opacity: .38; transition: opacity 350ms ease-in-out; }
+svg:has(#room_hallway1_light.room-on) #front-door-swing .front-door-dimming { opacity: .06; }
+@media (prefers-reduced-motion: reduce) {
+  #front-door-swing .front-door-leaf, #front-door-swing .front-door-dimming { transition: none; }
+}
+#room_backyard_light, #room_backyard_light * { pointer-events: none !important; }
+#room_backyard_light.room-on { opacity: 0; }
+#room_backyard_light.room-off { opacity: .40; }
+[data-floor-layer] .unassigned-floor-shade, [data-floor-layer] .unassigned-floor-shade * { pointer-events: none !important; }
+</style>
+  <title>Ground Floor — Home Assistant floor plan</title>
+  <desc>Final Ground Floor HA Floorplan with 23 named, mapped bulbs and independent soft-fade room zones, including Living Room Side and Hallway 2.</desc>
+  <defs>
+    <radialGradient id="main-door-light-glow"><stop offset="0" stop-color="#ffc66f" stop-opacity=".48" /><stop offset=".55" stop-color="#e7a052" stop-opacity=".22" /><stop offset="1" stop-color="#e7a052" stop-opacity="0" /></radialGradient>
+    <clipPath id="dashboard-ground-outline" clipPathUnits="userSpaceOnUse">
+      <polygon points="38,45 158,45 158,40 306,40 306,45 515,45 515,40 574,40 574,45 720,45 720,40 793,40 793,45 1195,45 1195,40 1367,40 1367,45 1605,45 1605,733 1489,733 1489,736 1435,736 1435,733 1354,733 1354,736 1296,736 1296,733 1211,733 1211,736 1147,736 1147,733 1008,733 1008,737 879,737 879,733 744,733 744,832 700,877 532,877 488,832 488,733 344,733 344,736 273,736 273,733 183,733 183,736 113,736 113,733 38,733 38,586 35,586 35,508 38,508" />
+    </clipPath>
+    <clipPath id="dashboard-basement-outline" clipPathUnits="userSpaceOnUse" transform="scale(1.167616876,1.168526786)">
+      <polygon points="38,34 376,34 376,30 456,30 456,34 994,34 994,30 1076,30 1076,34 1710,34 1710,371 1714,371 1714,456 1710,456 1710,861 38,861 38,686 35,686 35,598 38,598" />
+    </clipPath>
+    <clipPath id="dashboard-floor-1-outline" clipPathUnits="userSpaceOnUse" transform="translate(0,-24)">
+      <polygon points="16,148 302,148 302,144 339,144 339,148 413,148 413,144 453,144 453,148 592,148 592,144 699,144 699,148 795,148 795,144 890,144 890,148 998,148 998,144 1038,144 1038,148 1245,148 1245,144 1309,144 1309,148 1347,148 1347,144 1408,144 1408,148 1656,148 1656,442 1659,442 1659,565 1656,565 1656,699 1569,699 1569,725 1515,725 1515,731 1470,731 1470,725 1438,725 1438,731 1321,731 1321,725 1281,725 1281,731 1260,731 1260,700 1207,700 1207,741 1112,741 1112,745 1068,745 1068,741 1033,741 1033,745 941,745 941,741 776,741 776,745 664,745 664,741 558,741 558,580 511,580 511,568 456,568 456,632 389,632 389,741 263,741 263,745 217,745 217,741 144,741 144,745 88,745 88,741 16,741 16,424 12,424 12,356 16,356" />
+    </clipPath>
+  </defs>
+  <g id="floor-1-layer" data-floor-layer="floor-1" aria-label="Floor 1 plan">
+    <image id="floor-1-background" clip-path="url(#dashboard-floor-1-outline)" transform="translate(8,10) scale(.976)" x="0" y="-24" width="1672" height="941" href="floor-1.jpg" />
+    <g class="unassigned-floor-shade" transform="translate(8,10) scale(.976)" clip-path="url(#dashboard-floor-1-outline)" aria-hidden="true">
+      <g transform="translate(0,-24)">
+        <mask id="floor1-unassigned-mask" x="0" y="0" width="1672" height="941" maskUnits="userSpaceOnUse">
+          <rect width="1672" height="941" fill="#fff" />
+          <g fill="#000">
+          <use href="#floor1_bedroom_5_dressing_shape" />
+          <use href="#floor1_bedroom_5_bath_shape" />
+          <use href="#floor1_bedroom_3_bath_shape" />
+          <use href="#floor1_laundry_shape" />
+          <use href="#floor1_bedroom_3_shape" />
+          <use href="#floor1_bathroom_up_shape" />
+          <use href="#floor1_master_bath_shape" />
+          <use href="#floor1_master_dressing_shape" />
+          <use href="#floor1_bedroom_5_shape" />
+          <use href="#floor1_hallway_up_shape" />
+          <use href="#floor1_bedroom_4_shape" />
+          <use href="#floor1_bedroom_2_shape" />
+          <use href="#floor1_master_bedroom_shape" />
+          </g>
+        </mask>
+        <rect width="1672" height="941" fill="#000" opacity=".40" mask="url(#floor1-unassigned-mask)" />
+      </g>
+    </g>
+  
+    <g transform="translate(8,10) scale(.976) translate(0,-24)">
+      <defs><filter id="floor1-light-feather"><feGaussianBlur stdDeviation="3" /></filter></defs>
+      <g id="floor1-room-lighting" fill="#000000" pointer-events="none" aria-hidden="true">
+        <g id="room_floor1_bedroom_5_dressing_light" class="room-off"><use href="#floor1_bedroom_5_dressing_shape" /></g>
+        <g id="room_floor1_bedroom_5_bath_light" class="room-off"><use href="#floor1_bedroom_5_bath_shape" /></g>
+        <g id="room_floor1_bedroom_3_bath_light" class="room-off"><use href="#floor1_bedroom_3_bath_shape" /></g>
+        <g id="room_floor1_laundry_light" class="room-off"><use href="#floor1_laundry_shape" /></g>
+        <g id="room_floor1_bedroom_3_light" class="room-off"><use href="#floor1_bedroom_3_shape" /></g>
+        <g id="room_floor1_bathroom_up_light" class="room-off"><use href="#floor1_bathroom_up_shape" /></g>
+        <g id="room_floor1_master_bath_light" class="room-off"><use href="#floor1_master_bath_shape" /></g>
+        <g id="room_floor1_master_dressing_light" class="room-off"><use href="#floor1_master_dressing_shape" /></g>
+        <g id="room_floor1_bedroom_5_light" class="room-off"><use href="#floor1_bedroom_5_shape" /></g>
+        <g id="room_floor1_hallway_up_light" class="room-off"><use href="#floor1_hallway_up_shape" /></g>
+        <g id="room_floor1_bedroom_4_light" class="room-off"><use href="#floor1_bedroom_4_shape" /></g>
+        <g id="room_floor1_bedroom_2_light" class="room-off"><use href="#floor1_bedroom_2_shape" /></g>
+        <g id="room_floor1_master_bedroom_light" class="room-off"><use href="#floor1_master_bedroom_shape" /></g>
+      </g>
+      <g id="zone_area_floor1_bedroom_5_dressing" class="zone-area" data-zone-control="zone_control_floor1_bedroom_5_dressing" fill="transparent" pointer-events="all"><polygon id="floor1_bedroom_5_dressing_shape" points="34,165 198,165 198,326 34,326" /></g>
+      <g id="zone_area_floor1_bedroom_5_bath" class="zone-area" data-zone-control="zone_control_floor1_bedroom_5_bath" fill="transparent" pointer-events="all"><polygon id="floor1_bedroom_5_bath_shape" points="212,165 372,165 372,326 212,326" /></g>
+      <g id="zone_area_floor1_bedroom_3_bath" class="zone-area" data-zone-control="zone_control_floor1_bedroom_3_bath" fill="transparent" pointer-events="all"><polygon id="floor1_bedroom_3_bath_shape" points="388,165 521,165 521,326 388,326" /></g>
+      <g id="zone_area_floor1_laundry" class="zone-area" data-zone-control="zone_control_floor1_laundry" fill="transparent" pointer-events="all"><polygon id="floor1_laundry_shape" points="534,240 626,240 626,396 534,396" /></g>
+      <g id="zone_area_floor1_bedroom_3" class="zone-area" data-zone-control="zone_control_floor1_bedroom_3" fill="transparent" pointer-events="all"><polygon id="floor1_bedroom_3_shape" points="533,165 942,165 942,396 692,396 692,227 533,227" /></g>
+      <g id="zone_area_floor1_bathroom_up" class="zone-area" data-zone-control="zone_control_floor1_bathroom_up" fill="transparent" pointer-events="all"><polygon id="floor1_bathroom_up_shape" points="958,226 974,226 974,165 1063,165 1063,395 958,395" /></g>
+      <g id="zone_area_floor1_master_bath" class="zone-area" data-zone-control="zone_control_floor1_master_bath" fill="transparent" pointer-events="all"><polygon id="floor1_master_bath_shape" points="1077,165 1426,165 1426,321 1205,321 1205,291 1077,291" /></g>
+      <g id="zone_area_floor1_master_dressing" class="zone-area" data-zone-control="zone_control_floor1_master_dressing" fill="transparent" pointer-events="all"><polygon id="floor1_master_dressing_shape" points="1439,165 1637,165 1637,321 1439,321" /></g>
+      <g id="zone_area_floor1_bedroom_5" class="zone-area" data-zone-control="zone_control_floor1_bedroom_5" fill="transparent" pointer-events="all"><polygon id="floor1_bedroom_5_shape" points="34,341 372,341 372,398 322,398 322,724 34,724" /></g>
+      <g id="zone_area_floor1_hallway_up" class="zone-area" data-zone-control="zone_control_floor1_hallway_up" fill="transparent" pointer-events="all"><polygon id="floor1_hallway_up_shape" points="387,341 521,341 521,410 1192,410 1192,464 457,464 457,403 387,403" /></g>
+      <g id="zone_area_floor1_bedroom_4" class="zone-area" data-zone-control="zone_control_floor1_bedroom_4" fill="transparent" pointer-events="all"><polygon id="floor1_bedroom_4_shape" points="574,479 794,479 794,527 832,527 832,724 574,724" /></g>
+      <g id="zone_area_floor1_bedroom_2" class="zone-area" data-zone-control="zone_control_floor1_bedroom_2" fill="transparent" pointer-events="all"><polygon id="floor1_bedroom_2_shape" points="896,479 1191,479 1191,724 896,724" /></g>
+      <g id="zone_area_floor1_master_bedroom" class="zone-area" data-zone-control="zone_control_floor1_master_bedroom" fill="transparent" pointer-events="all"><polygon id="floor1_master_bedroom_shape" points="1270,336 1637,336 1637,681 1550,681 1550,708 1278,708 1278,681 1206,681 1206,419 1270,419" /></g>
+      <g id="floor1_bedroom_5_thermometer" class="temperature-control" aria-expanded="false" transform="translate(190,665)" cursor="pointer" role="button" aria-labelledby="floor1_bedroom_5_temperature_title floor1_bedroom_5_temperature_value"><title id="floor1_bedroom_5_temperature_title">Bedroom 5 thermostat</title><rect x="-40" y="-12" width="80" height="24" rx="9" fill="#222e3a" fill-opacity=".72" pointer-events="all" /><path d="M-26,-5 a2,2 0 0 1 4,0 v5 a4,4 0 1 1 -4,0 z M-24,-3 v6" fill="none" stroke="#e7f0f5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" pointer-events="none" /><text id="floor1_bedroom_5_temperature_value" x="7" y="4" text-anchor="middle" fill="#e7f0f5" font-family="Arial, sans-serif" font-size="12" font-weight="bold" pointer-events="none">—</text></g>
+      <foreignObject id="floor1_bedroom_5_thermostat_card" x="0" y="0" width="250" height="280" pointer-events="all" />
+      <g id="floor1_hallway_up_thermometer" class="temperature-control" aria-expanded="false" transform="translate(965,437)" cursor="pointer" role="button" aria-labelledby="floor1_hallway_up_temperature_title floor1_hallway_up_temperature_value"><title id="floor1_hallway_up_temperature_title">Hallway Up thermostat</title><rect x="-40" y="-12" width="80" height="24" rx="9" fill="#222e3a" fill-opacity=".72" pointer-events="all" /><path d="M-26,-5 a2,2 0 0 1 4,0 v5 a4,4 0 1 1 -4,0 z M-24,-3 v6" fill="none" stroke="#e7f0f5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" pointer-events="none" /><text id="floor1_hallway_up_temperature_value" x="7" y="4" text-anchor="middle" fill="#e7f0f5" font-family="Arial, sans-serif" font-size="12" font-weight="bold" pointer-events="none">—</text></g>
+      <foreignObject id="floor1_hallway_up_thermostat_card" x="0" y="0" width="250" height="280" pointer-events="all" />
+      <g id="zone_control_floor1_bedroom_5_dressing" class="zone-control icon-status-off" transform="translate(112,262)" role="button" aria-label="Open Bedroom 5 Dressing" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-69" y="23" width="138" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Bedroom 5 Dressing</text>
+      </g>
+      <g id="zone_control_floor1_bedroom_5_bath" class="zone-control icon-status-off" transform="translate(287,262)" role="button" aria-label="Open Bedroom 5 Bathroom" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-69" y="23" width="138" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Bedroom 5 Bathroom</text>
+      </g>
+      <g id="zone_control_floor1_bedroom_3_bath" class="zone-control icon-status-off" transform="translate(454,262)" role="button" aria-label="Open Bedroom 3 Bathroom" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-69" y="23" width="138" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Bedroom 3 Bathroom</text>
+      </g>
+      <g id="zone_control_floor1_laundry" class="zone-control icon-status-off" transform="translate(578,340)" role="button" aria-label="Open Laundry Room" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-48" y="23" width="96" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Laundry Room</text>
+      </g>
+      <g id="zone_control_floor1_bedroom_3" class="zone-control icon-status-off" transform="translate(815,349)" role="button" aria-label="Open Bedroom 3" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-37.5" y="23" width="75" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Bedroom 3</text>
+      </g>
+      <g id="zone_control_floor1_bathroom_up" class="zone-control icon-status-off" transform="translate(1010,301)" role="button" aria-label="Open Bathroom Up" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-44.5" y="23" width="89" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Bathroom Up</text>
+      </g>
+      <g id="zone_control_floor1_master_bath" class="zone-control icon-status-off" transform="translate(1326,267)" role="button" aria-label="Open Master Bathroom" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-58.5" y="23" width="117" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Master Bathroom</text>
+      </g>
+      <g id="zone_control_floor1_master_dressing" class="zone-control icon-status-off" transform="translate(1539,266)" role="button" aria-label="Open Master Dressing" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-58.5" y="23" width="117" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Master Dressing</text>
+      </g>
+      <g id="zone_control_floor1_bedroom_5" class="zone-control icon-status-off" transform="translate(190,607)" role="button" aria-label="Open Bedroom 5" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-37.5" y="23" width="75" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Bedroom 5</text>
+      </g>
+      <g id="zone_control_floor1_hallway_up" class="zone-control icon-status-off" transform="translate(851,437)" role="button" aria-label="Open Hallway Up" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-41" y="23" width="82" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Hallway Up</text>
+      </g>
+      <g id="zone_control_floor1_bedroom_4" class="zone-control icon-status-off" transform="translate(698,568)" role="button" aria-label="Open Bedroom 4" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-37.5" y="23" width="75" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Bedroom 4</text>
+      </g>
+      <g id="zone_control_floor1_bedroom_2" class="zone-control icon-status-off" transform="translate(1040,570)" role="button" aria-label="Open Bedroom 2" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-37.5" y="23" width="75" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Bedroom 2</text>
+      </g>
+      <g id="zone_control_floor1_master_bedroom" class="zone-control icon-status-off" transform="translate(1435,574)" role="button" aria-label="Open Master Bedroom" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+        <rect x="-55" y="23" width="110" height="18" rx="8" fill="#26333e" opacity=".94" pointer-events="all" />
+        <text y="36" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="12" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Master Bedroom</text>
+      </g>
+    </g>
+</g>
+  <g id="ground-floor-layer" data-floor-layer="ground" data-floor-active="" aria-label="Ground floor plan">
+  <g transform="translate(0,-30)">
+  <defs><filter id="room_edge_blur" filterUnits="userSpaceOnUse" x="-100" y="-100" width="1872" height="1141"><feGaussianBlur stdDeviation="13" /></filter><mask id="mask_kitchen" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="625,64 1097,64 1097,340 1100,340 1100,389 621,389" fill="#ffffff" filter="url(#room_edge_blur)" /></mask><mask id="mask_living1" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="1118,232 1582,232 1582,713 1118,713" fill="#ffffff" filter="url(#room_edge_blur)" /></mask><mask id="mask_living2" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="831,409 1100,409 1100,713 831,713" fill="#ffffff" filter="url(#room_edge_blur)" /></mask><mask id="mask_mudroom" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="1421,63 1581,63 1581,215 1421,215" fill="#ffffff" filter="url(#room_edge_blur)" /></mask><mask id="mask_office" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="58,63 378,63 378,136 327,136 327,318 381,318 381,391 58,391" fill="#fff" filter="url(#room_edge_blur)" /></mask><mask id="mask_office_bath" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="395,63 610,63 610,188 395,188" fill="#fff" filter="url(#room_edge_blur)" /></mask><mask id="mask_dining" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="58,409 478,409 478,713 58,713" fill="#fff" filter="url(#room_edge_blur)" /></mask><mask id="mask_guest_bath" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="681,409 813,409 813,532 681,532" fill="#fff" filter="url(#room_edge_blur)" /></mask><mask id="mask_pantry" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="395,204 610,204 610,305 395,305" fill="#fff" filter="url(#room_edge_blur)" /></mask><mask id="mask_hallway2" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><use href="#hallway2-light-area" fill="#ffffff" filter="url(#hallway2-light-feather)" /></mask><mask id="mask_hallway1" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="490,639 727,639 727,827 680,890 552,890 507,827 507,699 490,699" fill="#fff" filter="url(#room_edge_blur)" /></mask><clipPath id="outdoor-entrance-exterior"><rect x="531" y="877" width="170" height="64" /></clipPath><mask id="mask_living_side" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="1672" height="941"><polygon points="1134,63 1405,63 1405,230 1117,230 1117,203 1134,203" fill="#ffffff" filter="url(#room_edge_blur)" /></mask></defs><g id="floorplan_background"><image id="bright_source" clip-path="url(#dashboard-ground-outline)" x="0" y="0" width="1672" height="941" preserveAspectRatio="xMidYMid meet" href="ground-floor.jpg" /></g>
+    <rect width="1672" height="941" clip-path="url(#dashboard-ground-outline)" fill="#000000" opacity=".38" pointer-events="none" aria-hidden="true" /><rect id="name_label_footer" x="0" y="941" width="1672" height="47" fill="none" pointer-events="none" /><g id="room_kitchen_light" class="room-off" pointer-events="none"><use href="#bright_source" xlink:href="#bright_source" mask="url(#mask_kitchen)" /></g><g id="room_living1_light" class="room-off" pointer-events="none"><use href="#bright_source" xlink:href="#bright_source" mask="url(#mask_living1)" /></g><g id="room_living_side_light" class="room-off" pointer-events="none"><use href="#bright_source" xlink:href="#bright_source" mask="url(#mask_living_side)" /></g><g id="room_living2_light" class="room-off" pointer-events="none"><use href="#bright_source" xlink:href="#bright_source" mask="url(#mask_living2)" /></g><g id="room_mudroom_light" class="room-off" pointer-events="none"><use href="#bright_source" xlink:href="#bright_source" mask="url(#mask_mudroom)" /></g><g id="room_office_light" class="room-off" pointer-events="none"><use mask="url(#mask_office)" href="#bright_source" xlink:href="#bright_source" /></g><g id="room_office_bath_light" class="room-off" pointer-events="none"><use mask="url(#mask_office_bath)" href="#bright_source" xlink:href="#bright_source" /></g><g id="room_dining_light" class="room-off" pointer-events="none"><use mask="url(#mask_dining)" href="#bright_source" xlink:href="#bright_source" /></g><g id="room_guest_bath_light" class="room-off" pointer-events="none"><use mask="url(#mask_guest_bath)" href="#bright_source" xlink:href="#bright_source" /></g><g id="interactive_rooms">
+    <polygon id="ground_office" class="floorplan-room" points="58,63 378,63 378,136 327,136 327,318 381,318 381,391 58,391" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Office</title></polygon>
+    <polygon id="ground_office_closet" class="floorplan-room" points="324,140 386,140 386,318 324,318" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Office closet</title></polygon>
+    <polygon id="ground_bathroom_north" class="floorplan-room" points="395,63 610,63 610,188 395,188" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Upper bathroom</title></polygon>
+    <polygon id="ground_bathroom_south" class="floorplan-room" points="395,204 610,204 610,305 395,305" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Lower bathroom</title></polygon>
+    <polygon id="ground_kitchen" class="floorplan-room" points="625,64 1097,64 1097,340 1100,340 1100,389 621,389" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Kitchen</title></polygon>
+    <polygon id="ground_mudroom" class="floorplan-room" points="1421,63 1581,63 1581,215 1421,215" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Mudroom</title></polygon>
+    <polygon id="ground_dining" class="floorplan-room" points="58,409 478,409 478,713 58,713" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Dining room</title></polygon>
+    <polygon id="ground_stairs_down" class="floorplan-room" points="493,380 573,380 573,486 493,486" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Stairs down</title></polygon>
+    <polygon id="ground_stairs_up" class="floorplan-room" points="493,487 573,487 573,616 493,616" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Stairs up</title></polygon>
+    <polygon id="ground_half_bath" class="floorplan-room" points="681,409 813,409 813,532 681,532" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Half bathroom</title></polygon>
+    <polygon id="ground_living_center" class="floorplan-room" points="831,409 1100,409 1100,713 831,713" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Central living room</title></polygon>
+    <polygon id="ground_living_1" class="floorplan-room" points="1118,232 1582,232 1582,713 1118,713" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Fireplace living room</title></polygon>
+    <polygon id="ground_foyer" class="floorplan-room" points="490,621 727,621 727,814 507,814 507,681 490,681" fill="#ffffff" fill-opacity="0" stroke="none" pointer-events="all"><title>Foyer</title></polygon>
+  </g>
+<g id="room_pantry_light" class="room-off" pointer-events="none"><use mask="url(#mask_pantry)" href="#bright_source" xlink:href="#bright_source" /></g><g id="room_hallway2_light" class="room-off" pointer-events="none"><use mask="url(#mask_hallway2)" href="#bright_source" xlink:href="#bright_source" /></g><g id="room_hallway1_light" class="room-off" pointer-events="none"><use mask="url(#mask_hallway1)" href="#bright_source" xlink:href="#bright_source" /></g><g id="room_outdoor_entrance_light" clip-path="url(#outdoor-entrance-exterior)" class="room-off" pointer-events="none"><ellipse cx="616" cy="894" rx="76" ry="31" fill="url(#main-door-light-glow)" pointer-events="none" aria-hidden="true" /></g><g id="kitchen_light_buttons" aria-label="Kitchen light controls" /><g id="living1_light_buttons" aria-label="Living room 1 light controls" /><g id="bulb_name_labels" pointer-events="none" aria-label="Light names" />
+    <defs>
+    <polygon id="hallway2-light-area" points="403,323 620,323 620,389 403,389" />
+    <filter id="hallway2-light-feather" x="350" y="295" width="430" height="132" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="9" />
+    </filter>
+    <filter id="popup-focus-feather" x="0" y="0" width="1672" height="988" filterUnits="userSpaceOnUse">
+      <feGaussianBlur stdDeviation="7" />
+    </filter>
+    <mask id="floorplan-popup-focus" x="0" y="0" width="1672" height="988" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+      <rect width="1672" height="988" fill="#ffffff" />
+      <g fill="#000000" filter="url(#popup-focus-feather)">
+        <use href="#hallway2-light-area" class="focus-hallway2" />
+        <use href="#zone_area_kitchen" class="focus-kitchen" />
+        <use href="#zone_area_living1" class="focus-living1" />
+        <use href="#zone_area_living_side" class="focus-living1" />
+        <use href="#zone_area_living2" class="focus-living2" />
+        <use href="#zone_area_mudroom" class="focus-mudroom" />
+        <use href="#zone_area_office" class="focus-office" />
+        <use href="#zone_area_office_bath" class="focus-office_bath" />
+        <use href="#zone_area_pantry" class="focus-pantry" />
+        <use href="#zone_area_dining" class="focus-dining" />
+        <use href="#zone_area_guest_bath" class="focus-guest_bath" />
+        <use href="#zone_area_hallway1" class="focus-hallway1" />
+        <use href="#zone_area_outdoor_entrance" class="focus-outdoor_entrance" />
+      </g>
+    </mask>
+  </defs>
+  <rect id="floorplan-popup-backdrop" mask="url(#floorplan-popup-focus)" width="1672" height="988" fill="#000000" opacity="0" pointer-events="none" aria-hidden="true" />
+  <g id="zone_hit_areas" fill="transparent" cursor="pointer">
+    <g id="zone_area_hallway2" class="zone-area" data-zone-control="zone_control_hallway2">
+      <polygon points="403,323 620,323 620,389 403,389" pointer-events="all" />
+    </g>
+    <g id="zone_area_kitchen" class="zone-area" data-zone-control="zone_control_kitchen">
+      <polygon points="625,64 1097,64 1097,340 1100,340 1100,389 621,389" pointer-events="all" />
+    </g>
+    <g id="zone_area_living1" class="zone-area" data-zone-control="zone_control_living1">
+      <polygon points="1118,232 1582,232 1582,713 1118,713" pointer-events="all" />
+    </g>
+    <g id="zone_area_living_side" class="zone-area" data-zone-control="zone_control_living1">
+      <polygon points="1134,63 1405,63 1405,230 1117,230 1117,203 1134,203" pointer-events="all" />
+    </g>
+    <g id="zone_area_living2" class="zone-area" data-zone-control="zone_control_living2">
+      <polygon points="831,409 1100,409 1100,713 831,713" pointer-events="all" />
+    </g>
+    <g id="zone_area_mudroom" class="zone-area" data-zone-control="zone_control_mudroom">
+      <polygon points="1421,63 1581,63 1581,215 1421,215" pointer-events="all" />
+    </g>
+    <g id="zone_area_office" class="zone-area" data-zone-control="zone_control_office">
+      <polygon points="58,63 378,63 378,136 327,136 327,318 381,318 381,391 58,391" pointer-events="all" />
+      <polygon points="324,140 386,140 386,318 324,318" pointer-events="all" />
+    </g>
+    <g id="zone_area_office_bath" class="zone-area" data-zone-control="zone_control_office_bath">
+      <polygon points="395,63 610,63 610,188 395,188" pointer-events="all" />
+    </g>
+    <g id="zone_area_pantry" class="zone-area" data-zone-control="zone_control_pantry">
+      <polygon points="395,204 610,204 610,305 395,305" pointer-events="all" />
+    </g>
+    <g id="zone_area_dining" class="zone-area" data-zone-control="zone_control_dining">
+      <polygon points="58,409 478,409 478,713 58,713" pointer-events="all" />
+    </g>
+    <g id="zone_area_guest_bath" class="zone-area" data-zone-control="zone_control_guest_bath">
+      <polygon points="681,409 813,409 813,532 681,532" pointer-events="all" />
+    </g>
+    <g id="zone_area_hallway1" class="zone-area" data-zone-control="zone_control_hallway1">
+      <polygon points="490,621 727,621 727,827 687,877 545,877 507,827 507,681 490,681" pointer-events="all" />
+    </g>
+    <defs>
+      <filter id="front-door-floor-feather"><feGaussianBlur stdDeviation="1.25" /></filter>
+      <mask id="front-door-floor-patch" x="588" y="818" width="52" height="36" maskUnits="userSpaceOnUse">
+        <path d="M594 821H606L635 852H593Z" fill="#fff" filter="url(#front-door-floor-feather)" />
+      </mask>
+      <clipPath id="front-door-threshold-patch"><path d="M589.6 849H637.4V876.1H589.6Z" /></clipPath>
+      <clipPath id="front-door-original-leaf"><path d="M597.7 829.2 599.6 824 602.2 824.8 637.8 856.6 637.1 876.1 634.2 876.1 598.6 849.1Z" /></clipPath>
+    </defs>
+    <g id="front-door-swing" data-lock-state="unavailable" aria-hidden="true">
+      <g mask="url(#front-door-floor-patch)">
+        <use href="#bright_source" xlink:href="#bright_source" transform="translate(50,0)" />
+        <rect class="front-door-dimming" x="588" y="818" width="52" height="36" fill="#000" />
+      </g>
+      <g clip-path="url(#front-door-threshold-patch)">
+        <use href="#bright_source" xlink:href="#bright_source" transform="translate(589.6,0) scale(9,1) translate(-591.3,0)" />
+        <rect class="front-door-dimming" x="589.6" y="849" width="47.8" height="27.1" fill="#000" />
+      </g>
+      <g transform="translate(637,876)">
+        <g class="front-door-leaf">
+          <g transform="translate(-637,-876)" clip-path="url(#front-door-original-leaf)">
+            <use href="#bright_source" xlink:href="#bright_source" />
+            <rect class="front-door-dimming" x="597" y="823" width="42" height="54" fill="#000" />
+          </g>
+        </g>
+      </g>
+    </g>
+    <g id="zone_area_outdoor_entrance" class="zone-area" data-zone-control="zone_control_outdoor_entrance">
+      <polygon points="531,877 701,877 684,927 550,927" pointer-events="all" />
+    </g>
+  </g>
+<g id="zone_control_kitchen" aria-controls="kitchen_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Kitchen controls" transform="translate(0,-41.9)"><g class="zone-control-glyph" id="zone_kitchen_smaller_glyph" transform="translate(900,225) scale(0.72) translate(-900,-225)"><circle cx="900" cy="225" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="889" x2="911" y1="217" y2="217" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="897" cy="217" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="889" x2="911" y1="225" y2="225" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="905" cy="225" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="889" x2="911" y1="233" y2="233" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="895" cy="233" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="874.5" y="248" width="51" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="900" y="260.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Kitchen</text></g><g id="zone_control_living1" aria-controls="living1_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Living Room 1 controls" transform="translate(-30,-240)"><g class="zone-control-glyph" id="zone_control_living1_small_glyph" transform="translate(1440,545) scale(0.72) translate(-1440,-545)"><circle cx="1440" cy="545" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="1429" x2="1451" y1="537" y2="537" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="1437" cy="537" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="1429" x2="1451" y1="545" y2="545" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="1445" cy="545" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="1429" x2="1451" y1="553" y2="553" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="1435" cy="553" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="1397" y="568" width="86" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="1440" y="580.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Living Room 1</text></g><g id="zone_control_living2" aria-controls="living2_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Living Room 2 controls" transform="translate(-160,70)"><g class="zone-control-glyph" id="zone_control_living2_small_glyph" transform="translate(975,540) scale(0.72) translate(-975,-540)"><circle cx="975" cy="540" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="964" x2="986" y1="532" y2="532" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="972" cy="532" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="964" x2="986" y1="540" y2="540" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="980" cy="540" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="964" x2="986" y1="548" y2="548" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="970" cy="548" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="932" y="563" width="86" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="975" y="575.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Living Room 2</text></g><g id="zone_control_mudroom" aria-controls="mudroom_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Mudroom controls"><g class="zone-control-glyph" id="zone_control_mudroom_small_glyph" transform="translate(1487,146) scale(0.72) translate(-1487,-146)"><circle cx="1487" cy="146" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="1476" x2="1498" y1="138" y2="138" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="1484" cy="138" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="1476" x2="1498" y1="146" y2="146" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="1492" cy="146" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="1476" x2="1498" y1="154" y2="154" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="1482" cy="154" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="1456.5" y="169" width="61" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="1487" y="181.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Mudroom</text></g><g id="zone_control_office" aria-controls="office_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Office controls" transform="translate(0,50)"><g class="zone-control-glyph" id="zone_control_office_small_glyph" transform="translate(210,280) scale(0.72) translate(-210,-280)"><circle cx="210" cy="280" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="199" x2="221" y1="272" y2="272" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="207" cy="272" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="199" x2="221" y1="280" y2="280" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="215" cy="280" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="199" x2="221" y1="288" y2="288" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="205" cy="288" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="189" y="303" width="42" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="210" y="315.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Office</text></g><g id="zone_control_office_bath" aria-controls="office_bath_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Office Bath controls" transform="translate(-10,-15)"><g class="zone-control-glyph" id="zone_control_office_bath_small_glyph" transform="translate(490,136) scale(0.72) translate(-490,-136)"><circle cx="490" cy="136" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="479" x2="501" y1="128" y2="128" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="487" cy="128" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="479" x2="501" y1="136" y2="136" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="495" cy="136" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="479" x2="501" y1="144" y2="144" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="485" cy="144" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="455.5" y="159" width="69" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="490" y="171.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Office Bath</text></g><g id="zone_control_pantry" aria-controls="pantry_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Pantry controls" transform="translate(-20,0)"><g class="zone-control-glyph" id="zone_control_pantry_small_glyph" transform="translate(520,246) scale(0.72) translate(-520,-246)"><circle cx="520" cy="246" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="509" x2="531" y1="238" y2="238" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="517" cy="238" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="509" x2="531" y1="246" y2="246" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="525" cy="246" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="509" x2="531" y1="254" y2="254" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="515" cy="254" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="497.5" y="269" width="45" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="520" y="281.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Pantry</text></g><g id="zone_control_dining" aria-controls="dining_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Dining controls" transform="translate(-20,120)"><g class="zone-control-glyph" id="zone_control_dining_small_glyph" transform="translate(300,533) scale(0.72) translate(-300,-533)"><circle cx="300" cy="533" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="289" x2="311" y1="525" y2="525" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="297" cy="525" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="289" x2="311" y1="533" y2="533" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="305" cy="533" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="289" x2="311" y1="541" y2="541" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="295" cy="541" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="277.5" y="556" width="45" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="300" y="568.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Dining</text></g><g id="zone_control_guest_bath" aria-controls="guest_bath_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Center Bath controls" transform="translate(-30,0)"><g class="zone-control-glyph" id="zone_control_guest_bath_small_glyph" transform="translate(770,460) scale(0.72) translate(-770,-460)"><circle cx="770" cy="460" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="759" x2="781" y1="452" y2="452" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="767" cy="452" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="759" x2="781" y1="460" y2="460" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="775" cy="460" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="759" x2="781" y1="468" y2="468" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="765" cy="468" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="733.5" y="483" width="73" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="770" y="495.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Center Bath</text></g><g id="zone_control_hallway1" aria-controls="hallway1_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Hallway 1 controls"><g class="zone-control-glyph" id="zone_control_hallway1_small_glyph" transform="translate(610,742) scale(0.72) translate(-610,-742)"><circle cx="610" cy="742" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="599" x2="621" y1="734" y2="734" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="607" cy="734" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="599" x2="621" y1="742" y2="742" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="615" cy="742" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="599" x2="621" y1="750" y2="750" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="605" cy="750" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="579.5" y="765" width="61" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="610" y="777.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Hallway 1</text></g><g id="zone_control_hallway2" aria-controls="hallway2_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Hallway 2 controls" transform="translate(-60,0)"><g class="zone-control-glyph" id="zone_control_hallway2_small_glyph" transform="translate(565,355) scale(0.62) translate(-565,-355)"><circle cx="565" cy="355" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="554" x2="576" y1="347" y2="347" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="562" cy="347" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="554" x2="576" y1="355" y2="355" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="570" cy="355" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="554" x2="576" y1="363" y2="363" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="560" cy="363" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="534.5" y="375.3" width="61" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="565" y="387.9" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Hallway 2</text></g><g id="zone_control_outdoor_entrance" aria-controls="outdoor_entrance_toolbar" aria-expanded="false" class="zone-control" cursor="pointer" role="button" aria-label="Open Outdoor Light controls" transform="translate(-69,36)"><g class="zone-control-glyph" id="zone_control_outdoor_entrance_small_glyph" transform="translate(685,863) scale(0.72) translate(-685,-863)"><circle cx="685" cy="863" r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" /><line x1="674" x2="696" y1="855" y2="855" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="682" cy="855" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="674" x2="696" y1="863" y2="863" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="690" cy="863" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /><line x1="674" x2="696" y1="871" y2="871" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" /><circle cx="680" cy="871" r="3.4" fill="#f5c253" stroke="#ffffff" stroke-width="1" pointer-events="none" /></g><rect x="638" y="886" width="94" height="18" rx="8" ry="8" fill="#26333e" opacity="0.94" pointer-events="none" /><text x="685" y="898.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Outdoor Light</text></g>
+  <g id="living2_thermometer" class="temperature-control" aria-controls="living2_thermostat_popup" aria-expanded="false" transform="translate(815,668)" cursor="pointer" role="button" aria-labelledby="living2_temperature_title living2_temperature_value">
+    <title id="living2_temperature_title">Living Room 2 thermostat</title>
+    <rect x="-40" y="-12" width="80" height="24" rx="9" fill="#222e3a" fill-opacity=".72" pointer-events="all" />
+    <path d="M-26,-5 a2,2 0 0 1 4,0 v5 a4,4 0 1 1 -4,0 z M-24,-3 v6" fill="none" stroke="#e7f0f5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" pointer-events="none" />
+    <text id="living2_temperature_value" x="7" y="4" text-anchor="middle" fill="#e7f0f5" font-family="Arial, sans-serif" font-size="12" font-weight="bold" pointer-events="none">—</text>
+  </g>
+<g id="kitchen_toolbar" class="zone-toolbar" aria-label="Kitchen individual light controls"><g id="kitchen_toolbar_shifted_right" transform="translate(237,-40)"><g id="kitchen_toolbar_compact_contents" transform="translate(685,225) scale(0.83) translate(-685,-225)"><title>Kitchen Controls</title><rect x="685" y="200" width="183" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" /><g id="toolbar_kitchen_main" cursor="pointer" aria-label="Toggle Kitchen Main"><rect x="702" y="200" width="50" height="45.45" fill="transparent" pointer-events="all" /><circle cx="727" cy="215" r="13" class="toolbar-bulb" pointer-events="all" /><g transform="translate(727,215) scale(0.70) translate(-727,-228)"><path d="M720 224 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" pointer-events="none" /><path d="M723 232 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" pointer-events="none" /></g><text x="727" y="240" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main</text></g><g id="toolbar_kitchen_line" cursor="pointer" aria-label="Toggle Kitchen Line"><rect x="752" y="200" width="50" height="45.45" fill="transparent" pointer-events="all" /><circle cx="777" cy="215" r="13" class="toolbar-bulb" pointer-events="all" /><g transform="translate(777,215) scale(0.70) translate(-777,-228)"><path d="M770 224 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" pointer-events="none" /><path d="M773 232 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" pointer-events="none" /></g><text x="777" y="240" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Line</text></g><g id="toolbar_kitchen_sconce" cursor="pointer" aria-label="Toggle Kitchen Sconce"><rect x="802" y="200" width="50" height="45.45" fill="transparent" pointer-events="all" /><circle cx="827" cy="215" r="13" class="toolbar-bulb" pointer-events="all" /><g transform="translate(827,215) scale(0.70) translate(-827,-228)"><path d="M820 224 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" pointer-events="none" /><path d="M823 232 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" pointer-events="none" /></g><text x="827" y="240" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Sconce</text></g></g></g></g>
+  <g id="living1_toolbar" class="zone-toolbar" aria-label="Living Room 1 light controls">
+    <g transform="translate(1432,305) scale(0.83)">
+      <rect y="-22.725" width="233" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_living1_main_1" aria-label="Toggle Living Room 1 Main 1">
+        <rect x="17" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="42" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(42,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="42" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main 1</text>
+      </g>
+      <g id="toolbar_living1_main_2" aria-label="Toggle Living Room 1 Main 2">
+        <rect x="67" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="92" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(92,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="92" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main 2</text>
+      </g>
+      <g id="toolbar_living1_sconce" aria-label="Toggle Living Room 1 Sconce">
+        <rect x="117" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="142" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(142,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="142" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Sconce</text>
+      </g>
+      <g id="toolbar_living1_side" aria-label="Toggle Living Room Side">
+        <rect x="167" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="192" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(192,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="192" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Side</text>
+      </g>
+    </g>
+  </g>
+  <g id="living2_toolbar" class="zone-toolbar" aria-label="Living Room 2 light controls">
+    <g transform="translate(837,610) scale(0.83)">
+      <rect y="-22.725" width="133" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_living2_main" aria-label="Toggle Living 2 Main">
+        <rect x="17" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="42" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(42,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="42" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main</text>
+      </g>
+      <g id="toolbar_living2_sconce" aria-label="Toggle Living 2 Sconce">
+        <rect x="67" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="92" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(92,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="92" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Sconce</text>
+      </g>
+    </g>
+  </g>
+  <g id="mudroom_toolbar" class="zone-toolbar" aria-label="Mudroom light controls">
+    <g transform="translate(1509,146) scale(0.83)">
+      <rect y="-22.725" width="83" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_mudroom_light" aria-label="Toggle Garage Entrance">
+        <rect x="17" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="42" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(42,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="42" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Light</text>
+      </g>
+    </g>
+  </g>
+  <g id="office_toolbar" class="zone-toolbar" aria-label="Office light controls">
+    <g transform="translate(232,330) scale(0.83)">
+      <rect y="-22.725" width="120" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_office_main" aria-label="Toggle Office Main">
+        <rect x="10" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="35" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(35,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="35" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main</text>
+      </g>
+      <g id="toolbar_office_sconce" aria-label="Toggle Office Sconce">
+        <rect x="60" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="85" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(85,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="85" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Sconce</text>
+      </g>
+    </g>
+  </g>
+  <g id="office_bath_toolbar" class="zone-toolbar" aria-label="Office Bath light controls">
+    <g transform="translate(502,121) scale(0.83)">
+      <rect y="-22.725" width="133" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_office_bath_main" aria-label="Toggle Office Bath Main">
+        <rect x="17" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="42" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(42,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="42" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main</text>
+      </g>
+      <g id="toolbar_office_bath_sconce" aria-label="Toggle Office Bath Sconce">
+        <rect x="67" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="92" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(92,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="92" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Sconce</text>
+      </g>
+    </g>
+  </g>
+  <g id="pantry_toolbar" class="zone-toolbar" aria-label="Pantry light controls">
+    <g transform="translate(522,246) scale(0.83)">
+      <rect y="-22.725" width="83" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_pantry_light" aria-label="Toggle Pantry Room">
+        <rect x="17" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="42" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(42,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="42" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Light</text>
+      </g>
+    </g>
+  </g>
+  <g id="dining_toolbar" class="zone-toolbar" aria-label="Dining light controls">
+    <g transform="translate(302,653) scale(0.83)">
+      <rect y="-22.725" width="120" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_dining_main" aria-label="Toggle Dining Main">
+        <rect x="10" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="35" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(35,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="35" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main</text>
+      </g>
+      <g id="toolbar_dining_sconce" aria-label="Toggle Dining Sconce">
+        <rect x="60" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="85" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(85,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="85" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Sconce</text>
+      </g>
+    </g>
+  </g>
+  <g id="guest_bath_toolbar" class="zone-toolbar" aria-label="Center Bath light controls">
+    <g transform="translate(762,460) scale(0.83)">
+      <rect y="-22.725" width="133" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_guest_bath_main" aria-label="Toggle Bath Guest Main">
+        <rect x="17" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="42" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(42,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="42" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main</text>
+      </g>
+      <g id="toolbar_guest_bath_sconce" aria-label="Toggle Bathroom Guest Sconce">
+        <rect x="67" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="92" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(92,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="92" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Sconce</text>
+      </g>
+    </g>
+  </g>
+  <g id="hallway1_toolbar" class="zone-toolbar" aria-label="Hallway 1 light controls">
+    <g transform="translate(632,742) scale(0.83)">
+      <rect y="-22.725" width="83" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_hallway1_light" aria-label="Toggle Hallway 1">
+        <rect x="17" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="42" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(42,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="42" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Light</text>
+      </g>
+    </g>
+  </g>
+  <g id="hallway2_toolbar" class="zone-toolbar" aria-label="Hallway 2 light controls">
+    <g transform="translate(527,355) scale(0.83)">
+      <rect y="-22.725" width="83" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_hallway2_light" aria-label="Toggle Hallway 2">
+        <rect x="17" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="42" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(42,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="42" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Light</text>
+      </g>
+    </g>
+  </g>
+  <g id="outdoor_entrance_toolbar" class="zone-toolbar" aria-label="Entrance light controls">
+    <g transform="translate(647,903) scale(0.83)">
+      <rect y="-22.725" width="133" height="45.45" rx="18" class="toolbar-panel" pointer-events="all" />
+      <g id="toolbar_outdoor_entrance_light_1" aria-label="Toggle Outdoor Entrance 1">
+        <rect x="17" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="42" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(42,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="42" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Light 1</text>
+      </g>
+      <g id="toolbar_outdoor_entrance_light_2" aria-label="Toggle Outdoor Entrance 2">
+        <rect x="67" y="-22.725" width="50" height="45.45" fill="transparent" pointer-events="all" />
+        <circle cx="92" cy="-7.725" r="13" class="toolbar-bulb" pointer-events="all" />
+        <g transform="translate(92,-7.725) scale(0.70)" pointer-events="none">
+          <path d="M-7 -4 a9 9 0 1 1 14 0 l-3 5 h-8 z" fill="#ffffff" />
+          <path d="M-4 4 h8 m-7 3 h6" stroke="#ffffff" stroke-width="1.8" fill="none" stroke-linecap="round" />
+        </g>
+        <text x="92" y="17.275" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Light 2</text>
+      </g>
+    </g>
+  </g>
+  <g id="living2_thermostat_popup" class="zone-toolbar" aria-label="Living Room 2 thermostat">
+    <rect x="862" y="528" width="250" height="280" rx="15" class="toolbar-panel" pointer-events="all" />
+    <foreignObject id="living2_thermostat_card" x="862" y="528" width="250" height="280" pointer-events="all" />
+  </g>
+  <g id="ground-garage-controls" aria-label="Garage doors" transform="translate(0,-72)">
+    <g id="garage-door-1" class="garage-control garage-unavailable" transform="translate(672,960)" role="button" aria-label="Garage Door 1">
+      <rect class="garage-button-bg" width="152" height="50" rx="11" pointer-events="all" />
+      <g class="garage-glyph" transform="translate(27,24)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+        <path d="M-13 12V-4L0-13 13-4v16M-13 12h26" />
+        <path class="garage-shutter" d="M-9 11V-1H9v12M-9 3H9M-9 7H9" />
+      </g>
+      <g pointer-events="none">
+        <text x="49" y="21" class="garage-label">Garage Door 1</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="closed">Closed</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="open">Open</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="opening">Opening</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="closing">Closing</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="unavailable">Unavailable</text>
+      </g>
+    </g>
+    <g id="garage-door-2" class="garage-control garage-unavailable" transform="translate(848,960)" role="button" aria-label="Garage Door 2">
+      <rect class="garage-button-bg" width="152" height="50" rx="11" pointer-events="all" />
+      <g class="garage-glyph" transform="translate(27,24)" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" pointer-events="none">
+        <path d="M-13 12V-4L0-13 13-4v16M-13 12h26" />
+        <path class="garage-shutter" d="M-9 11V-1H9v12M-9 3H9M-9 7H9" />
+      </g>
+      <g pointer-events="none">
+        <text x="49" y="21" class="garage-label">Garage Door 2</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="closed">Closed</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="open">Open</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="opening">Opening</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="closing">Closing</text>
+        <text x="49" y="37" class="garage-state" data-garage-state="unavailable">Unavailable</text>
+      </g>
+    </g>
+  </g>
+  </g>
+  </g>
+  <g id="backyard-layer" data-floor-layer="backyard" aria-label="Backyard plan">
+    <g transform="translate(69,-79) scale(.97)">
+      <clipPath id="backyard-outside-outline"><polygon points="170,105 1365,105 1365,869 1461,869 1461,1024 76,1024 76,869 170,869" /></clipPath>
+      <image id="backyard-background" width="1536" height="1024" clip-path="url(#backyard-outside-outline)" href="backyard.jpg" />
+      <g class="unassigned-floor-shade" clip-path="url(#backyard-outside-outline)" aria-hidden="true">
+        <mask id="backyard-unassigned-mask" x="0" y="0" width="1536" height="1024" maskUnits="userSpaceOnUse">
+          <rect width="1536" height="1024" fill="#fff" />
+          <use href="#backyard-zone-shape" fill="#000" />
+        </mask>
+        <rect width="1536" height="1024" fill="#000" opacity=".40" mask="url(#backyard-unassigned-mask)" />
+      </g>
+      <g id="room_backyard_light" class="room-off" aria-hidden="true">
+        <rect x="214" y="142" width="1110" height="672" fill="#000" />
+      </g>
+      <g id="zone_area_backyard" class="zone-area" data-zone-control="zone_control_backyard" fill="transparent" pointer-events="all">
+        <rect id="backyard-zone-shape" x="214" y="142" width="1110" height="672" />
+      </g>
+      <g id="zone_control_backyard" class="zone-control icon-status-off" transform="translate(768,750)" role="button" aria-label="Open Backyard controls" aria-expanded="false">
+        <g class="zone-control-glyph" transform="scale(.72)">
+          <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" />
+          <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+          <g stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+        </g>
+      </g>
+    </g>
+  </g>
+  <g id="basement-floor-layer" data-floor-layer="basement" aria-label="Basement floor plan">
+    <rect width="1672" height="916" fill="none" pointer-events="none" />
+    <g transform="translate(0,-30) scale(0.81640625)">
+      <image id="basement-floor-background" clip-path="url(#dashboard-basement-outline)" href="basement.jpg" width="2048" height="1047" />
+      <g class="unassigned-floor-shade" clip-path="url(#dashboard-basement-outline)" aria-hidden="true">
+        <g transform="scale(1.167616876,1.168526786)">
+          <mask id="basement-unassigned-mask" x="0" y="0" width="1754" height="896" maskUnits="userSpaceOnUse">
+            <rect width="1754" height="896" fill="#fff" />
+            <g fill="#000">
+            <use href="#zone_area_basement_living" />
+            <use href="#zone_area_basement_theater" />
+            <use href="#zone_area_basement_bathroom" />
+            <use href="#zone_area_basement_stairs" />
+            </g>
+          </mask>
+          <rect width="1754" height="896" fill="#000" opacity=".40" mask="url(#basement-unassigned-mask)" />
+        </g>
+      </g>
+      <g id="basement-zone-layout" transform="scale(1.167616876,1.168526786)">
+        <defs>
+          <filter id="basement-focus-feather" x="0" y="0" width="1754" height="896" filterUnits="userSpaceOnUse">
+            <feGaussianBlur stdDeviation="7" />
+          </filter>
+          <mask id="basement-popup-focus" x="0" y="0" width="1754" height="896" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse">
+            <rect width="1754" height="896" fill="#ffffff" />
+            <g fill="#000000" filter="url(#basement-focus-feather)">
+              <use href="#zone_area_basement_living" class="focus-basement-living" />
+              <use href="#zone_area_basement_theater" class="focus-basement-theater" />
+              <use href="#zone_area_basement_bathroom" class="focus-basement-bathroom" />
+              <use href="#zone_area_basement_stairs" class="focus-basement-stairs" />
+            </g>
+          </mask>
+        </defs>
+        <g id="basement-room-lighting" fill="#000000" pointer-events="none" aria-hidden="true">
+          <g id="room_basement_living_light" class="room-off" pointer-events="none">
+            <polygon points="656,54 1684,54 1684,666 1517,666 1517,842 741,842 741,777 841,777 841,594 741,594 741,460 333,460 333,382 530,382 530,166 656,166" fill="#000000" filter="url(#basement-focus-feather)" />
+          </g>
+          <g id="room_basement_bathroom_light" class="room-off" pointer-events="none">
+            <polygon points="333,54 511,54 511,364 333,364" fill="#000000" filter="url(#basement-focus-feather)" />
+          </g>
+          <g id="room_basement_theater_light" class="room-off" pointer-events="none">
+            <polygon points="62,480 720,480 720,843 62,843" fill="#000000" filter="url(#basement-focus-feather)" />
+          </g>
+          <g id="room_basement_stairs_light" class="room-off" pointer-events="none">
+            <polygon points="741,595 839,595 839,775 741,775" fill="#000000" filter="url(#basement-focus-feather)" />
+          </g>
+        </g>
+        <rect id="basement-popup-backdrop" width="1754" height="896" fill="#000000" opacity="0" mask="url(#basement-popup-focus)" pointer-events="none" aria-hidden="true" />
+        <g id="basement_interactive_rooms" fill="transparent" cursor="pointer">
+          <g id="zone_area_basement_living" class="zone-area" data-zone-control="zone_control_basement_living">
+            <polygon points="656,54 1684,54 1684,666 1517,666 1517,842 741,842 741,777 841,777 841,594 741,594 741,460 333,460 333,382 530,382 530,166 656,166" pointer-events="all" />
+          </g>
+          <g id="zone_area_basement_theater" class="zone-area" data-zone-control="zone_control_basement_theater">
+            <polygon points="62,480 720,480 720,843 62,843" pointer-events="all" />
+          </g>
+          <g id="zone_area_basement_bathroom" class="zone-area" data-zone-control="zone_control_basement_bathroom">
+            <polygon points="333,54 511,54 511,364 333,364" pointer-events="all" />
+          </g>
+          <g id="zone_area_basement_stairs" class="zone-area" data-zone-control="zone_control_basement_stairs">
+            <polygon points="741,595 839,595 839,775 741,775" pointer-events="all" />
+          </g>
+        </g>
+        <g id="zone_control_basement_living" class="zone-control" transform="translate(1260,430)" role="button" aria-label="Open Living zone" aria-controls="basement_living_toolbar" aria-expanded="false">
+          <g class="zone-control-glyph" transform="scale(0.72)">
+            <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" />
+            <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+            <g fill="#f5c253" stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+          </g>
+          <rect x="-23" y="23" width="46" height="18" rx="8" fill="#26333e" opacity="0.94" pointer-events="none" />
+          <text y="35.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Living</text>
+        </g>
+        <g id="zone_control_basement_theater" class="zone-control" transform="translate(325,678)" role="button" aria-label="Open Home Theater zone" aria-controls="basement_theater_toolbar" aria-expanded="false">
+          <g class="zone-control-glyph" transform="scale(0.72)">
+            <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" />
+            <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+            <g fill="#f5c253" stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+          </g>
+          <rect x="-47" y="23" width="94" height="18" rx="8" fill="#26333e" opacity="0.94" pointer-events="none" />
+          <text y="35.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Home Theater</text>
+        </g>
+        <g id="zone_control_basement_bathroom" class="zone-control" transform="translate(433,258)" role="button" aria-label="Open Bathroom zone" aria-controls="basement_bathroom_toolbar" aria-expanded="false">
+          <g class="zone-control-glyph" transform="scale(0.72)">
+            <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" />
+            <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+            <g fill="#f5c253" stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+          </g>
+          <rect x="-34.5" y="23" width="69" height="18" rx="8" fill="#26333e" opacity="0.94" pointer-events="none" />
+          <text y="35.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Bathroom</text>
+        </g>
+        <g id="zone_control_basement_stairs" class="zone-control" transform="translate(800,665)" role="button" aria-label="Open Stairs zone" aria-controls="basement_stairs_toolbar" aria-expanded="false">
+          <g class="zone-control-glyph" transform="scale(0.72)">
+            <circle r="26" class="zone-control-bg" fill="#273642" stroke="#ffffff" stroke-width="2" pointer-events="all" />
+            <path d="M-11 -8h22 M-11 0h22 M-11 8h22" fill="none" stroke="#ffffff" stroke-width="2.3" stroke-linecap="round" pointer-events="none" />
+            <g fill="#f5c253" stroke="#ffffff" pointer-events="none"><circle cx="-3" cy="-8" r="3.4" /><circle cx="5" cy="0" r="3.4" /><circle cx="-5" cy="8" r="3.4" /></g>
+          </g>
+          <rect x="-23" y="23" width="46" height="18" rx="8" fill="#26333e" opacity="0.94" pointer-events="none" />
+          <text y="35.6" class="zone-control-label" text-anchor="middle" fill="#ffffff" font-size="11" font-family="Arial, sans-serif" font-weight="bold" pointer-events="none">Stairs</text>
+        </g>
+        <g id="basement_living_thermometer" class="temperature-control" aria-controls="basement_living_thermostat_popup" aria-expanded="false" transform="translate(1260,488)" cursor="pointer" role="button" aria-labelledby="basement_living_temperature_title basement_living_temperature_value">
+          <title id="basement_living_temperature_title">Basement Living thermostat</title>
+          <rect x="-40" y="-12" width="80" height="24" rx="9" fill="#222e3a" fill-opacity=".72" pointer-events="all" />
+          <path d="M-26,-5 a2,2 0 0 1 4,0 v5 a4,4 0 1 1 -4,0 z M-24,-3 v6" fill="none" stroke="#e7f0f5" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round" pointer-events="none" />
+          <text id="basement_living_temperature_value" x="7" y="4" text-anchor="middle" fill="#e7f0f5" font-family="Arial, sans-serif" font-size="12" font-weight="bold" pointer-events="none">—</text>
+        </g>
+        <g id="basement_living_toolbar" class="zone-toolbar" aria-label="Living zone">
+          <rect x="1282" y="411" width="69" height="38" rx="14" class="toolbar-panel" pointer-events="all" />
+          <g id="toolbar_basement_living_main" class="light-off" transform="translate(1316.5,423)" aria-label="Toggle basement Living main light">
+            <rect x="-20" y="-11" width="40" height="36" fill="transparent" pointer-events="all" />
+            <circle r="10" class="toolbar-bulb" pointer-events="all" />
+            <g transform="scale(0.6)" pointer-events="none">
+              <path d="M-7 -4a9 9 0 1 1 14 0l-3 5h-8z" fill="#ffffff" />
+              <path d="M-4 4h8m-7 3h6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <text y="21" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main</text>
+          </g>
+        </g>
+        <g id="basement_theater_toolbar" class="zone-toolbar" aria-label="Home Theater zone">
+          <rect x="347" y="659" width="116" height="38" rx="14" class="toolbar-panel" pointer-events="all" />
+          <g id="toolbar_basement_theater_main" class="light-off" transform="translate(379,671)" aria-label="Toggle Home Theater main light">
+            <rect x="-24" y="-11" width="48" height="36" fill="transparent" pointer-events="all" />
+            <circle r="10" class="toolbar-bulb" pointer-events="all" />
+            <g transform="scale(0.6)" pointer-events="none">
+              <path d="M-7 -4a9 9 0 1 1 14 0l-3 5h-8z" fill="#ffffff" />
+              <path d="M-4 4h8m-7 3h6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <text y="21" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main</text>
+          </g>
+          <g id="toolbar_basement_theater_sconce" class="light-off" transform="translate(431,671)" aria-label="Toggle Home Theater sconce">
+            <rect x="-26" y="-11" width="52" height="36" fill="transparent" pointer-events="all" />
+            <circle r="10" class="toolbar-bulb" pointer-events="all" />
+            <g transform="scale(0.6)" pointer-events="none">
+              <path d="M-7 -4a9 9 0 1 1 14 0l-3 5h-8z" fill="#ffffff" />
+              <path d="M-4 4h8m-7 3h6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <text y="21" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Sconce</text>
+          </g>
+        </g>
+        <g id="basement_bathroom_toolbar" class="zone-toolbar" aria-label="Bathroom zone">
+          <rect x="455" y="239" width="116" height="38" rx="14" class="toolbar-panel" pointer-events="all" />
+          <g id="toolbar_basement_bathroom_main" class="light-off" transform="translate(487,251)" aria-label="Toggle basement Bathroom main light">
+            <rect x="-24" y="-11" width="48" height="36" fill="transparent" pointer-events="all" />
+            <circle r="10" class="toolbar-bulb" pointer-events="all" />
+            <g transform="scale(0.6)" pointer-events="none">
+              <path d="M-7 -4a9 9 0 1 1 14 0l-3 5h-8z" fill="#ffffff" />
+              <path d="M-4 4h8m-7 3h6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <text y="21" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Main</text>
+          </g>
+          <g id="toolbar_basement_bathroom_sconces" class="light-off" transform="translate(539,251)" aria-label="Toggle basement Bathroom sconces">
+            <rect x="-26" y="-11" width="52" height="36" fill="transparent" pointer-events="all" />
+            <circle r="10" class="toolbar-bulb" pointer-events="all" />
+            <g transform="scale(0.6)" pointer-events="none">
+              <path d="M-7 -4a9 9 0 1 1 14 0l-3 5h-8z" fill="#ffffff" />
+              <path d="M-4 4h8m-7 3h6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <text y="21" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Sconces</text>
+          </g>
+        </g>
+        <g id="basement_stairs_toolbar" class="zone-toolbar" aria-label="Stairs zone">
+          <rect x="822" y="646" width="69" height="38" rx="14" class="toolbar-panel" pointer-events="all" />
+          <g id="toolbar_basement_stairs_light" class="light-off" aria-label="Toggle basement stairs light">
+            <rect x="837" y="647" width="39" height="36" fill="transparent" pointer-events="all" />
+            <circle cx="856.5" cy="658" r="10" class="toolbar-bulb" pointer-events="all" />
+            <g transform="translate(856.5,658) scale(0.6)" pointer-events="none">
+              <path d="M-7 -4a9 9 0 1 1 14 0l-3 5h-8z" fill="#ffffff" />
+              <path d="M-4 4h8m-7 3h6" fill="none" stroke="#ffffff" stroke-width="1.8" stroke-linecap="round" />
+            </g>
+            <text x="856.5" y="679" class="toolbar-button-label" text-anchor="middle" pointer-events="none">Light</text>
+          </g>
+        </g>
+        <g id="basement_living_thermostat_popup" class="zone-toolbar" aria-label="Basement Living thermostat">
+          <rect x="1307" y="348" width="250" height="280" rx="15" class="toolbar-panel" pointer-events="all" />
+          <foreignObject id="basement_living_thermostat_card" x="1307" y="348" width="250" height="280" pointer-events="all" />
+        </g>
+      </g>
+    </g>
+  </g>
+  <g aria-label="Choose a floor" transform="translate(0,-988)">
+    <rect y="941" width="1672" height="47" fill="#202830" />
+    <g id="floor-switch-floor-1" class="floor-switch" data-floor="floor-1" role="button" aria-label="Floor 1" aria-pressed="false">
+      <rect x="548" y="949" width="135" height="31" rx="10" pointer-events="all" />
+      <text x="615.5" y="969" pointer-events="none">Floor 1</text>
+    </g>
+    <g id="floor-switch-ground" class="floor-switch" data-floor="ground" role="button" aria-label="Ground Floor" aria-pressed="true">
+      <rect x="695" y="949" width="135" height="31" rx="10" pointer-events="all" />
+      <text x="762.5" y="969" pointer-events="none">Ground Floor</text>
+    </g>
+    <g id="floor-switch-basement" class="floor-switch" data-floor="basement" role="button" aria-label="Basement" aria-pressed="false">
+      <rect x="842" y="949" width="135" height="31" rx="10" pointer-events="all" />
+      <text x="909.5" y="969" pointer-events="none">Basement</text>
+    </g>
+    <g id="floor-switch-backyard" class="floor-switch" data-floor="backyard" role="button" aria-label="Backyard" aria-pressed="false">
+      <rect x="1136" y="949" width="135" height="31" rx="10" pointer-events="all" />
+      <text x="1203.5" y="969" pointer-events="none">Backyard</text>
+    </g>
+    <g id="floorplan-all-controls" class="floor-switch" role="button" aria-label="All Controls" aria-expanded="false" tabindex="0">
+      <rect x="989" y="949" width="135" height="31" rx="10" pointer-events="all" />
+      <text x="1056.5" y="969" pointer-events="none">All Controls</text>
+    </g>
+  </g>
+</svg>

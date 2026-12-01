@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <title>Smart Home · Interactive Demo</title>
+  <meta name="description" content="An interactive portfolio demo of a multi-floor smart home, with fictional devices and saved browser-local state.">
+  <link rel="icon" href="./assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <a class="skip" href="#main">Skip to dashboard</a>
+  <header class="portfolio-header">
+    <div class="wordmark"><span aria-hidden="true">⌂</span> Smart Home <small>Demo Mode</small></div>
+    <nav aria-label="Dashboard pages">
+      <a href="#dashboard-2d" data-view="dashboard-2d">2D</a>
+      <a href="#dashboard-controller" data-view="dashboard-controller">Controller</a>
+      <a href="#3d-smart-home" data-view="3d-smart-home">3D Smart Home</a>
+      <a href="#living-house-test" data-view="living-house-test">Living House</a>
+      <a href="#map" data-view="map">Map</a>
+    </nav>
+    <button id="reset" class="reset" type="button">Reset Simulation</button>
+  </header>
+  <main id="main" tabindex="-1">
+    <section id="view-dashboard-2d" aria-label="2D floorplan"><div id="plan-root"><p class="surface" role="status">Loading floorplan…</p></div></section>
+    <section id="view-dashboard-controller" aria-label="Controller" hidden></section>
+    <section id="view-3d-smart-home" aria-label="3D Smart Home" hidden></section>
+    <section id="view-living-house-test" aria-label="Living House" hidden></section>
+    <section id="view-map" aria-label="Map" hidden></section>
+  </main>
+  <footer class="footer"><span>Smart Home · Interactive portfolio</span><span>Device, camera, weather and presence data are fictional.</span></footer>
+  <dialog id="details" aria-labelledby="detail-title">
+    <header><h2 id="detail-title"></h2><button id="close-details" class="close" aria-label="Close details" type="button">×</button></header>
+    <div id="detail-body"></div>
+  </dialog>
+  <div class="toast" id="notice" role="status" hidden></div>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>
